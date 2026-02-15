@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>Solve it! Pro Edition</title>
+<link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: 'Minecraft', sans-serif !important;  }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; color: white; background: linear-gradient(135deg, #7b2cff, #3a0070); overflow-x: auto; }
+  
+  /* Loading Screen Styles */
+  #loadingScreen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #1a1a1a; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 9999;
+  }
+  .spinner {
+    width: 80px; height: 80px; border: 8px solid rgba(255,255,255,0.1);
+    border-top: 8px solid #7b2cff; border-radius: 50%;
+    animation: spin 1s linear infinite; margin-bottom: 20px;
+  }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .loading-text { font-size: 24px; letter-spacing: 2px; }
+
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  h1 { position: absolute; top: 30px; font-size: 60px; text-align: center; width: 100%; text-shadow: 4px 6px 15px rgba(0,0,0,0.4); }
+  
+  .card { background: rgba(255, 255, 255, 0.98); color: #333; padding: 50px; border-radius: 40px; text-align: center; width: 900px; box-shadow: 0 30px 70px rgba(0,0,0,0.5); position: relative; margin-top: 80px; }
+  
+  #timerContainer { width: 100px; height: 100px; border-radius: 50%; border: 8px solid #7b2cff; margin: -100px auto 30px auto; background: white; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #7b2cff; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+  .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-top: 30px; }
+  .category-grid button { height: 180px; font-size: 32px; border-radius: 25px; color: white; border: none; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 0px rgba(0,0,0,0.1); }
+  .category-grid button:active { transform: translateY(5px); box-shadow: none; }
+  
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px; }
+  .answers button { height: 120px; font-size: 24px; border-radius: 20px; color: white; border: none; cursor: pointer; transition: 0.2s; }
+  
+  .red { background: linear-gradient(135deg, #ff4b2b, #ff416c); }
+  .blue { background: linear-gradient(135deg, #2193b0, #6dd5ed); }
+  .green { background: linear-gradient(135deg, #00b09b, #96c93d); }
+  .purple { background: linear-gradient(135deg, #7b2cff, #b95aff); }
+  .hidden { display: none !important; }
+
+  input { width: 100%; padding: 25px; margin: 20px 0 5px 0; font-size: 28px; border-radius: 20px; border: 3px solid #eee; outline: none; text-align: center; background: #f9f9f9; }
+  #nameError { color: #ff4b2b; font-size: 18px; margin-bottom: 15px; display: none; font-weight: bold; }
+  button#mainBtn { padding: 25px; background: #2a2a2a; color: white; width: 100%; border-radius: 20px; border: none; cursor: pointer; font-size: 28px; transition: 0.2s; margin-bottom: 10px; }
+  
+  .pin-wrapper { position: relative; display: flex; align-items: center; }
+  .help-btn { 
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+    width: 50px; height: 50px; background: #7b2cff; color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); border: none;
+  }
+
+  .admin-content { text-align: left; padding: 20px; background: #f0f0f0; border-radius: 20px; max-height: 400px; overflow-y: auto; margin-bottom: 20px; }
+  .stat-card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 10px; border-left: 10px solid #7b2cff; }
+  .del-btn { background: #ff4b2b; color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; float: right; }
+  .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+  .admin-box { background: #7b2cff; color: white; padding: 15px; border-radius: 15px; text-align: center; }
+
+  .custom-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; border-top: 2px solid #eee; padding-top: 20px; }
+  .tool-btn { padding: 10px; font-size: 14px; border-radius: 10px; border: 1px solid #ddd; cursor: pointer; background: white; }
+
+  .streak-wrapper { position: relative; width: 200px; margin: 30px auto 0; display: flex; align-items: center; justify-content: center; }
+  .streak-bg-text { position: absolute; font-size: 55px; color: transparent; -webkit-text-stroke: 2px #ff9d00; opacity: 0.25; z-index: 1; letter-spacing: 4px; pointer-events: none; }
+  .streak-circle { width: 85px; height: 85px; background: #ff9d00; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 36px; box-shadow: 0 8px 20px rgba(255,157,0,0.4); z-index: 2; position: relative; }
+  
+  #modal, #helpModal, #customConfirm, #customAlert { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  #modalContent, #helpModalContent, .custom-modal-content { background: white; border-radius: 40px; padding: 50px; min-width: 500px; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  
+  .modal-btns { display: flex; gap: 20px; width: 100%; margin-top: 30px; }
+  .confirm-btn { flex: 1; padding: 20px; border-radius: 15px; border: none; font-size: 20px; cursor: pointer; font-family: inherit; }
+  .btn-ok { background: #7b2cff; color: white; }
+  .btn-cancel { background: #eee; color: #333; }
+
+  #symbol { width: 120px; height: 120px; margin-bottom: 20px; }
+  #modalText, #helpModalText, .modal-title { font-size: 35px; color: #333; margin: 0; }
+
+  .leaderboard { width: 100%; margin-top: 30px; border-collapse: collapse; }
+  .leaderboard th { border-bottom: 2px solid #7b2cff; padding: 10px; color: #7b2cff; }
+  .leaderboard td { padding: 15px; border-bottom: 1px solid #eee; font-size: 20px; }
+  .top-row { background: #fdf8ff; font-weight: bold; }
+  
+  .admin-input-small { padding: 10px; font-size: 16px; border-radius: 10px; border: 1px solid #ddd; margin: 5px 0; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <div class="loading-text">LOADING ASSETS...</div>
+</div>
+
+<h1>SOLVE IT!</h1>
+
+<div class="card" id="nameScreen">
+  <h3>ENTER YOUR NAME</h3>
+  <input id="userName" placeholder="TYPE NAME...">
+  <div id="nameError">NAME REQUIRED!</div>
+  <button id="mainBtn" onclick="goCategories()">CONTINUE</button>
+  <button id="mainBtn" style="background: #7b2cff;" onclick="openAdminLogin()">ADMIN PANEL</button>
+</div>
+
+<div class="card hidden" id="adminLoginScreen">
+  <h3>ADMIN ACCESS</h3>
+  <input id="adminPinInput" type="password" placeholder="ENTER ADMIN PIN">
+  <button id="mainBtn" onclick="checkAdminPin()">LOGIN</button>
+  <button id="mainBtn" style="background: #666;" onclick="showScreen('nameScreen')">BACK</button>
+</div>
+
+<div class="card hidden" id="adminPanel">
+  <h2 style="color: #7b2cff; margin-top: 0;">SUPER ADMIN PANEL</h2>
+  <div class="admin-grid">
+    <div class="admin-box">Players: <span id="totalPlayersStat">0</span></div>
+    <div class="admin-box">Avg Score: <span id="avgScoreStat">0</span></div>
+  </div>
+  <div class="admin-content">
+    <h4 style="margin-top:0">Settings</h4>
+    <label>Game Join PIN:</label>
+    <input id="newGamePin" class="admin-input-small" placeholder="Set 4-digit Join PIN">
+    <label>Admin Login PIN:</label>
+    <input id="newAdminPin" class="admin-input-small" placeholder="Set New Admin Login PIN">
+    <button onclick="saveAdminSettings()" class="tool-btn" style="background:#7b2cff; color:white; width:100%; margin-top:10px;">SAVE SETTINGS</button>
+  </div>
+  <div class="admin-content" id="playerLogs">
+    <h4>Recent Activity & Logs</h4>
+    <div id="logsContainer"></div>
+  </div>
+  <button id="mainBtn" style="background: #ff4b2b;" onclick="wipeAllData()">WIPE ALL DATABASE</button>
+  <button id="mainBtn" onclick="showScreen('nameScreen')">LOGOUT</button>
+</div>
+
+<div class="card hidden" id="categoryScreen">
+  <h3>SELECT CATEGORY</h3>
+  <div class="category-grid">
+    <button class="red" onclick="selectCat('math')">MATH</button>
+    <button class="blue" onclick="selectCat('knowledge')">KNOWLEDGE</button>
+    <button class="green" onclick="selectCat('biology')">BIOLOGY</button>
+    <button class="purple" onclick="selectCat('astronomy')">ASTRONOMY</button>
+  </div>
+</div>
+
+<div class="card hidden" id="pinScreen">
+  <h3>ENTER PIN</h3>
+  <div class="pin-wrapper">
+    <input id="pinInput" type="tel" maxlength="4" placeholder="****">
+    <button class="help-btn" onclick="openHelp()">?</button>
+  </div>
+  <button id="mainBtn" onclick="join()">JOIN GAME</button>
+  <p id="msg" style="color:red; font-size: 20px;"></p>
+</div>
+
+<div class="card hidden" id="game">
+  <div id="timerContainer"><span id="timerText">20</span></div>
+  <h3 id="questionText"></h3>
+  <div class="answers">
+    <button class="red" onclick="check(0)"></button>
+    <button class="blue" onclick="check(1)"></button>
+    <button class="green" onclick="check(2)"></button>
+    <button class="purple" onclick="check(3)"></button>
+  </div>
+  <div class="streak-wrapper">
+    <div class="streak-bg-text">STREAK</div>
+    <div class="streak-circle" id="streakCount">0</div>
+  </div>
+</div>
+
+<div class="card hidden" id="end">
+  <h2 style="font-size: 50px; margin:0">FINISHED!</h2>
+  <h3 id="result" style="color: #7b2cff; margin: 20px 0; font-size: 45px;"></h3>
+  <div id="leaderboardArea">
+    <h4>SESSION RANKING</h4>
+    <table class="leaderboard" id="leaderTable">
+      <thead><tr><th>RANK</th><th>NAME</th><th>SCORE</th><th>TIME</th></tr></thead>
+      <tbody id="leaderBody"></tbody>
+    </table>
+  </div>
+  <button id="mainBtn" style="margin-top:30px" onclick="location.reload()">PLAY AGAIN</button>
+</div>
+
+<div id="modal"><div id="modalContent"><div id="symbol"></div><p id="modalText"></p></div></div>
+<div id="helpModal"><div id="helpModalContent"><p id="helpModalText">PIN: Check creators socials.</p><button id="mainBtn" onclick="closeHelp()">CLOSE</button></div></div>
+<div id="customAlert"><div class="custom-modal-content"><h3 class="modal-title" id="alertText"></h3><button class="confirm-btn btn-ok" onclick="closeAlert()">OK</button></div></div>
+<div id="customConfirm"><div class="custom-modal-content"><h3 class="modal-title" id="confirmText"></h3><div class="modal-btns"><button class="confirm-btn btn-cancel" id="confirmNo">BACK</button><button class="confirm-btn btn-ok" id="confirmYes">OK</button></div></div></div>
+
+<script>
+// Loading Logic
+window.addEventListener('load', () => {
+  if (!sessionStorage.getItem('fontLoaded')) {
+    // Fontni yuklash uchun kutish
+    setTimeout(() => {
+      sessionStorage.setItem('fontLoaded', 'true');
+      location.reload(); // Avto F5
+    }, 2000); 
+  } else {
+    // Font yuklangan, loadingni olib tashlash
+    document.getElementById('loadingScreen').style.display = 'none';
+  }
+});
+
+const sfxCorrect = new Audio('https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3');
+const sfxWrong = new Audio('https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3');
+const sfxFinish = new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3');
+
+let GAME_PIN = localStorage.getItem("gamePin") || "7777";
+let ADMIN_PIN = localStorage.getItem("adminPin") || "MATRIX";
+let player = "", score = 0, streak = 0, i = 0, timerInterval, currentQs = [];
+let startTime, totalTime = 0, userIP = "Loading...";
+
+fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => userIP = d.ip).catch(() => userIP = "Unknown");
+
+const questions = {
+  math: [
+    {q:"125 + 375?", a:["450","500","600","550"], correct:1}, 
+    {q:"12 x 12?", a:["144","124","154","134"], c:0}, 
+    {q:"1000 / 8?", a:["150","200","100","125"], c:3}, 
+    {q:"81 / 9?", a:["6","8","7","9"], c:3}, 
+    {q:"25 x 4?", a:["125","75","100","150"], c:2},
+    {q:"50% OF 200?", a:["50","75","150","100"], c:3}, 
+    {q:"15 + 18?", a:["31","33","30","35"], c:1}, 
+    {q:"200 / 4?", a:["50","40","60","25"], c:0}, 
+    {q:"7 x 8?", a:["54","64","56","48"], c:2}, 
+    {q:"9 x 9?", a:["72","64","90","81"], c:3},
+    {q:"5^2?", a:["10","25","15","20"], c:1}, 
+    {q:"150 - 75?", a:["65","85","75","55"], c:2}, 
+    {q:"13 x 3?", a:["36","43","33","39"], c:3}, 
+    {q:"60 / 5?", a:["12","10","15","14"], c:0}, 
+    {q:"11 x 11?", a:["111","131","121","122"], c:2},
+    {q:"45 + 45?", a:["80","100","75","90"], c:3}, 
+    {q:"500 / 10?", a:["5","50","500","100"], c:1}, 
+    {q:"14 x 2?", a:["28","24","26","30"], c:0}, 
+    {q:"90 - 11?", a:["81","89","71","79"], c:3}, 
+    {q:"7 + 8 + 9?", a:["22","24","26","25"], c:1},
+    {q:"32 + 68?", a:["90","110","100","120"], c:2}, 
+    {q:"40 x 5?", a:["250","150","200","300"], c:2}, 
+    {q:"16 x 2?", a:["34","30","32","36"], c:2}, 
+    {q:"8 x 4?", a:["28","36","24","32"], c:3}, 
+    {q:"100 / 2.5?", a:["40","25","50","30"], c:0},
+    {q:"77 - 17?", a:["60","50","70","40"], c:0}, 
+    {q:"15 x 4?", a:["45","75","60","80"], c:2}, 
+    {q:"Sqrt 64?", a:["6","9","7","8"], c:3}, 
+    {q:"30 + 70?", a:["90","110","100","120"], c:2}, 
+    {q:"22 x 3?", a:["66","63","69","60"], c:0},
+    {q:"10 x 10?", a:["1000","10","100","110"], c:2}, 
+    {q:"18 / 2?", a:["8","9","10","7"], c:1}, 
+    {q:"99 + 1?", a:["101","98","110","100"], c:3}, 
+    {q:"120 / 6?", a:["30","10","20","25"], c:2}, 
+    {q:"15 - 9?", a:["7","6","5","8"], c:1},
+    {q:"7 x 7?", a:["47","49","51","42"], c:1}, 
+    {q:"4 x 4 x 4?", a:["16","32","48","64"], c:3}, 
+    {q:"20 x 20?", a:["40","200","400","440"], c:2}, 
+    {q:"88 / 11?", a:["7","9","6","8"], c:3}, 
+    {q:"1000 - 1?", a:["990","1001","999","900"], c:2},
+    {q:"12+12+12?", a:["34","38","36","32"], c:2}, 
+    {q:"50 - 25?", a:["30","15","25","20"], c:2}, 
+    {q:"13 x 2?", a:["24","28","25","26"], c:3}, 
+    {q:"1/2 of 100?", a:["25","50","75","40"], c:1}, 
+    {q:"9 x 3?", a:["24","21","27","30"], c:2},
+    {q:"14 + 16?", a:["30","28","32","34"], c:0}, 
+    {q:"100 / 100?", a:["0","100","10","1"], c:3}, 
+    {q:"55 + 45?", a:["110","100","90","120"], c:1}, 
+    {q:"6 x 6?", a:["30","42","36","24"], c:2}, 
+    {q:"150 / 3?", a:["40","60","30","50"], c:3}
+],
+knowledge: [
+    {q:"WHICH COUNTRY HAS THE LARGEST POPULATION?", a:["CHINA","USA","INDIA","RUSSIA"], c:2},
+    {q:"WHO WAS THE FIRST MAN ON MOON?", a:["GAGARIN","ALDRIN","ARMSTRONG","MUSK"], c:2},
+    {q:"WHAT IS THE CAPITAL CITY OF JAPAN?", a:["SEOUL","TOKYO","BEIJING","BANGKOK"], c:1},
+    {q:"WHICH OCEAN IS THE LARGEST ON EARTH?", a:["PACIFIC","ATLANTIC","INDIAN","ARCTIC"], c:0},
+    {q:"WHO PAINTED THE FAMOUS MONA LISA?", a:["VAN GOGH","PICASSO","DA VINCI","MONET"], c:2},
+    {q:"WHAT YEAR DID WORLD WAR II END?", a:["1943","1950","1918","1945"], c:3},
+    {q:"WHO WROTE THE PLAY ROMEO AND JULIET?", a:["DANTE","HOMER","SHAKESPEARE","GOETHE"], c:2},
+    {q:"WHICH IS THE SMALLEST COUNTRY IN WORLD?", a:["MONACO","VATICAN","MALTA","ICELAND"], c:1},
+    {q:"WHERE ARE THE GREAT PYRAMIDS LOCATED?", a:["EGYPT","MEXICO","PERU","CHINA"], c:0},
+    {q:"WHO IS THE FOUNDER OF MICROSOFT?", a:["STEVE JOBS","ELON MUSK","BILL GATES","JEFF BEZOS"], c:2},
+    {q:"WHAT IS THE LONGEST RIVER IN WORLD?", a:["NILE","AMAZON","YANGTZE","MISSISSIPPI"], c:0},
+    {q:"WHICH ANIMAL IS THE FASTEST ON LAND?", a:["LION","TIGER","CHEETAH","HORSE"], c:2},
+    {q:"WHAT IS THE TALLEST MOUNTAIN IN WORLD?", a:["K2","FUJI","ALPS","EVEREST"], c:3},
+    {q:"HOW MANY CONTINENTS ARE THERE ON EARTH?", a:["5","7","6","8"], c:1},
+    {q:"WHO DISCOVERED THE LAW OF GRAVITY?", a:["TESLA","EINSTEIN","NEWTON","EDISON"], c:2},
+    {q:"WHICH LANGUAGE IS SPOKEN IN BRAZIL?", a:["SPANISH","FRENCH","PORTUGUESE","ENGLISH"], c:2},
+    {q:"WHICH METAL IS LIQUID AT ROOM TEMP?", a:["GOLD","IRON","SILVER","MERCURY"], c:3},
+    {q:"WHO INVENTED THE LIGHT BULB FIRST?", a:["TESLA","BELL","EDISON","NEWTON"], c:2},
+    {q:"WHAT IS THE LARGEST DESERT IN WORLD?", a:["SAHARA","ANTARCTIC","GOBI","ARABIAN"], c:1},
+    {q:"WHICH FOOD NEVER GOES BAD EVER?", a:["RICE","HONEY","SALT","SUGAR"], c:1},
+    {q:"WHAT IS THE CAPITAL OF FRANCE?", a:["BERLIN","ROME","PARIS","MADRID"], c:2},
+    {q:"WHICH PLANET IS KNOWN AS RED PLANET?", a:["VENUS","JUPITER","MARS","SATURN"], c:2},
+    {q:"HOW MANY DAYS ARE IN A LEAP YEAR?", a:["360","366","365","350"], c:1},
+    {q:"WHICH BIRD CANNOT FLY BUT SWIMS?", a:["EAGLE","SPARROW","PENGUIN","CROW"], c:2},
+    {q:"WHO CREATED THE CHARACTER MICKEY MOUSE?", a:["WARNER","DISNEY","PIXAR","SONY"], c:1},
+    {q:"WHICH COUNTRY INVENTED THE MODERN PAPER?", a:["INDIA","CHINA","GREECE","EGYPT"], c:1},
+    {q:"HOW MANY RINGS ON THE OLYMPIC FLAG?", a:["4","6","5","7"], c:2},
+    {q:"WHAT IS THE CURRENCY OF USA?", a:["DOLLAR","EURO","POUND","YEN"], c:0},
+    {q:"WHO IS THE AUTHOR OF HARRY POTTER?", a:["TOLKIEN","ROWLING","KING","LEWIS"], c:1},
+    {q:"WHICH CITY IS BUILT ON WATER?", a:["PARIS","VENICE","LONDON","ROME"], c:1},
+    {q:"WHICH ORGAN PUMPS BLOOD IN BODY?", a:["BRAIN","LUNGS","HEART","LIVER"], c:2},
+    {q:"HOW MANY PLAYERS IN A SOCCER TEAM?", a:["10","12","11","9"], c:2},
+    {q:"WHICH COUNTRY IS FAMOUS FOR PIZZA?", a:["FRANCE","SPAIN","ITALY","GREECE"], c:2},
+    {q:"WHAT IS THE LARGEST STATE IN USA?", a:["TEXAS","ALASKA","CALIFORNIA","FLORIDA"], c:1},
+    {q:"WHICH GAS DO PLANTS NEED TO GROW?", a:["OXYGEN","CO2","NITROGEN","HELIUM"], c:1},
+    {q:"WHO WAS THE FIRST PRESIDENT OF USA?", a:["LINCOLN","ADAMS","WASHINGTON","JEFFERSON"], c:2},
+    {q:"WHICH INSTRUMENT HAS BLACK AND WHITE KEYS?", a:["GUITAR","DRUM","PIANO","FLUTE"], c:2},
+    {q:"HOW MANY COLORS ARE IN A RAINBOW?", a:["6","8","5","7"], c:3},
+    {q:"WHICH ANIMAL IS THE KING OF JUNGLE?", a:["TIGER","ELEPHANT","LION","BEAR"], c:2},
+    {q:"WHAT IS THE CHEMICAL SYMBOL FOR WATER?", a:["HO","O2","H2O","CO2"], c:2},
+    {q:"WHICH COUNTRY HAS THE STATUE OF LIBERTY?", a:["FRANCE","UK","USA","ITALY"], c:2},
+    {q:"HOW MANY MONTHS HAVE 31 DAYS?", a:["6","5","8","7"], c:3},
+    {q:"WHICH PLANET IS THE HOTTEST IN SYSTEM?", a:["MERCURY","MARS","VENUS","JUPITER"], c:2},
+    {q:"WHO INVENTED THE TELEPHONE FIRST?", a:["EDISON","TESLA","BELL","MORSE"], c:2},
+    {q:"WHICH CONTINENT IS THE SOUTH POLE ON?", a:["AFRICA","ASIA","ANTARCTICA","EUROPE"], c:2},
+    {q:"WHAT IS THE PRIMARY COLOR OF EMERALD?", a:["RED","BLUE","GREEN","YELLOW"], c:2},
+    {q:"WHICH FRUIT IS TRADITIONALLY GIVEN TO TEACHERS?", a:["PEAR","BANANA","APPLE","GRAPE"], c:2},
+    {q:"HOW MANY TEETH DOES AN ADULT HAVE?", a:["28","30","34","32"], c:3},
+    {q:"WHICH ELEMENT IS USED IN PENCILS?", a:["LEAD","IRON","GRAPHITE","COAL"], c:2},
+    {q:"WHICH COUNTRY IS HOME TO THE KANGAROO?", a:["AFRICA","INDIA","AUSTRALIA","BRAZIL"], c:2}
+],
+biology: [
+    {q:"WHAT IS THE BASIC UNIT OF LIFE?", a:["ATOM","DNA","CELL","ORGAN"], c:2},
+    {q:"WHICH ORGAN PUMPS BLOOD THROUGH BODY?", a:["LUNGS","BRAIN","HEART","LIVER"], c:2},
+    {q:"HOW MANY BONES ARE IN ADULT BODY?", a:["200","210","206","250"], c:2},
+    {q:"WHICH VITAMIN DO WE GET FROM SUN?", a:["VITAMIN A","VITAMIN D","VITAMIN C","VITAMIN B"], c:1},
+    {q:"WHAT IS THE LARGEST ORGAN IN HUMAN?", a:["LIVER","HEART","SKIN","BRAIN"], c:2},
+    {q:"WHAT DO BEES COLLECT FROM FLOWERS?", a:["WATER","SUGAR","NECTAR","LEAVES"], c:2},
+    {q:"WHICH PART OF CELL CONTAINS GENES?", a:["MEMBRANE","CYTOPLASM","NUCLEUS","WALL"], c:2},
+    {q:"HOW MANY CHAMBERS DOES HUMAN HEART HAVE?", a:["2","3","5","4"], c:3},
+    {q:"WHICH PLANT PART PERFORMS THE PHOTOSYNTHESIS?", a:["ROOT","LEAF","STEM","FLOWER"], c:1},
+    {q:"WHICH ANIMAL IS CONSIDERED AN AMPHIBIAN?", a:["SNAKE","LIZARD","FROG","FISH"], c:2},
+    {q:"HOW MANY LEGS DOES A SPIDER HAVE?", a:["6","10","8","12"], c:2},
+    {q:"WHERE IS THE SMALLEST BONE LOCATED?", a:["NOSE","FINGER","EAR","TOE"], c:2},
+    {q:"WHAT IS THE POWERHOUSE OF THE CELL?", a:["NUCLEUS","GOLGI","MITOCHONDRIA","RIBOSOME"], c:2},
+    {q:"WHICH GAS DO PLANTS ABSORB FROM AIR?", a:["OXYGEN","NITROGEN","CARBON DIOXIDE","HELIUM"], c:2},
+    {q:"WHICH MAMMAL IS ABLE TO FLY?", a:["BIRD","SQUIRREL","BAT","EAGLE"], c:2},
+    {q:"WHAT DO WE CALL A BABY FROG?", a:["PUPPY","KITTEN","TADPOLE","CUB"], c:2},
+    {q:"WHICH ORGAN IS RESPONSIBLE FOR BREATHING?", a:["HEART","STOMACH","LUNGS","KIDNEY"], c:2},
+    {q:"WHAT IS THE HARDEST SUBSTANCE IN BODY?", a:["BONE","SKULL","ENAMEL","NAIL"], c:2},
+    {q:"WHICH SYSTEM DEFENDS BODY FROM GERMS?", a:["DIGESTIVE","NERVOUS","IMMUNE","RESPIRATORY"], c:2},
+    {q:"WHICH BIRD IS THE LARGEST ON EARTH?", a:["EAGLE","PENGUIN","OSTRICH","SWAN"], c:2},
+    {q:"WHAT IS THE COLOR OF HUMAN BLOOD?", a:["BLUE","RED","GREEN","ORANGE"], c:1},
+    {q:"WHICH ORGAN HELPS US TO THINK?", a:["HEART","LIVER","BRAIN","STOMACH"], c:2},
+    {q:"HOW MANY SENSES DO HUMANS HAVE?", a:["4","6","5","3"], c:2},
+    {q:"WHICH ANIMAL IS CALLED DESERT SHIP?", a:["HORSE","DONKEY","CAMEL","LION"], c:2},
+    {q:"WHICH PART OF PLANT GROWS UNDERGROUND?", a:["LEAF","STEM","ROOT","FLOWER"], c:2},
+    {q:"HOW MANY ARMS DOES AN OCTOPUS HAVE?", a:["6","10","8","5"], c:2},
+    {q:"WHICH INSECT PRODUCES HONEY FOR HUMANS?", a:["FLY","ANT","BEE","SPIDER"], c:2},
+    {q:"WHAT IS THE MAIN FOOD OF PANDAS?", a:["MEAT","FRUIT","BAMBOO","GRASS"], c:2},
+    {q:"WHICH ORGAN FILTERS WASTE FROM BLOOD?", a:["HEART","LUNGS","KIDNEY","BRAIN"], c:2},
+    {q:"WHICH ANIMAL IS THE LARGEST MAMMAL?", a:["ELEPHANT","SHARK","BLUE WHALE","GIRAFFE"], c:2},
+    {q:"WHAT IS THE SCIENTIFIC STUDY OF PLANTS?", a:["ZOOLOGY","GEOLOGY","BOTANY","PHYSICS"], c:2},
+    {q:"WHICH VITAMIN IS ABUNDANT IN ORANGES?", a:["VITAMIN A","VITAMIN D","VITAMIN C","VITAMIN K"], c:2},
+    {q:"HOW MANY LUNGS DOES A HUMAN HAVE?", a:["1","3","2","4"], c:2},
+    {q:"WHICH ANIMAL HAS A VERY LONG NECK?", a:["LION","ZEBRA","GIRAFFE","HORSE"], c:2},
+    {q:"WHAT DO WE CALL THE HUMAN BACKBONE?", a:["SKULL","RIB","SPINE","PELVIS"], c:2},
+    {q:"WHICH REPTILE CAN CHANGE ITS COLOR?", a:["SNAKE","TURTLE","CHAMELEON","LIZARD"], c:2},
+    {q:"WHICH PART OF EYES RESPONDS TO LIGHT?", a:["PUPIL","RETINA","LENS","IRIS"], c:1},
+    {q:"HOW MANY WINGS DOES A BEE HAVE?", a:["2","6","4","0"], c:2},
+    {q:"WHICH ANIMAL LAYS THE LARGEST EGGS?", a:["EAGLE","PENGUIN","OSTRICH","HEN"], c:2},
+    {q:"WHAT GAS DO WE BREATHE OUT?", a:["OXYGEN","NITROGEN","CO2","HELIUM"], c:2},
+    {q:"WHICH ORGAN DIGESTS THE FOOD WE EAT?", a:["HEART","BRAIN","STOMACH","LUNGS"], c:2},
+    {q:"WHAT IS THE OUTER LAYER OF BODY?", a:["MUSCLE","BONE","SKIN","FAT"], c:2},
+    {q:"WHICH ANIMAL CAN LIVE ON LAND/WATER?", a:["FISH","BIRD","FROG","DOG"], c:2},
+    {q:"WHAT IS THE PROTECTIVE CASE OF BRAIN?", a:["SPINE","RIBS","SKULL","PELVIS"], c:2},
+    {q:"WHICH FRUIT HAS SEEDS ON OUTSIDE?", a:["APPLE","BANANA","STRAWBERRY","GRAPE"], c:2},
+    {q:"WHAT DO CARNIVORES EAT FOR SURVIVAL?", a:["PLANTS","GRASS","MEAT","FRUITS"], c:2},
+    {q:"WHICH PART OF TREE PRODUCES SEEDS?", a:["ROOT","LEAF","FRUIT","STEM"], c:2},
+    {q:"WHICH BIRD IS SYMBOL OF PEACE?", a:["EAGLE","CROW","DOVE","PARROT"], c:2},
+    {q:"HOW MANY FINGERS ON ONE HUMAN HAND?", a:["4","6","5","10"], c:2},
+    {q:"WHICH ANIMAL HAS LOUDEST ROAR ON LAND?", a:["TIGER","BEAR","LION","WOLF"], c:2}
+],
+astronomy: [
+    {q:"WHICH PLANET IS CLOSEST TO THE SUN?", a:["VENUS","EARTH","MERCURY","MARS"], c:2},
+    {q:"WHAT IS THE LARGEST PLANET IN SYSTEM?", a:["SATURN","NEPTUNE","JUPITER","URANUS"], c:2},
+    {q:"HOW MANY PLANETS ARE IN OUR SYSTEM?", a:["7","9","8","10"], c:2},
+    {q:"WHICH GALAXY DOES EARTH BELONG TO?", a:["ANDROMEDA","ORION","MILKY WAY","SOMBRERO"], c:2},
+    {q:"WHAT IS THE NATURAL SATELLITE OF EARTH?", a:["SUN","MARS","MOON","STAR"], c:2},
+    {q:"WHICH PLANET IS FAMOUS FOR ITS RINGS?", a:["JUPITER","MARS","SATURN","EARTH"], c:2},
+    {q:"HOW LONG DOES EARTH TAKE TO ROTATE?", a:["12 HOURS","30 DAYS","24 HOURS","365 DAYS"], c:2},
+    {q:"WHAT IS THE HOTTEST PLANET IN SYSTEM?", a:["MERCURY","MARS","VENUS","JUPITER"], c:2},
+    {q:"WHO WAS THE FIRST HUMAN IN SPACE?", a:["ARMSTRONG","ALDRIN","GAGARIN","GLENN"], c:2},
+    {q:"WHAT DO WE CALL A DYING STAR?", a:["NEBULA","BLACK HOLE","SUPERNOVA","DWARF"], c:2},
+    {q:"WHICH TELESCOPE IS FAMOUS IN ORBIT?", a:["GALILEO","KEPLER","HUBBLE","NEWTON"], c:2},
+    {q:"WHICH PLANET IS KNOWN AS BLUE PLANET?", a:["NEPTUNE","EARTH","URANUS","VENUS"], c:1},
+    {q:"WHAT IS THE FURTHEST PLANET FROM SUN?", a:["URANUS","PLUTO","NEPTUNE","SATURN"], c:2},
+    {q:"WHAT IS AN EXPLOSION OF A STAR?", a:["METEOR","COMET","SUPERNOVA","ASTEROID"], c:2},
+    {q:"WHICH FORCE KEEPS PLANETS IN ORBIT?", a:["MAGNETISM","FRICTION","GRAVITY","LIGHT"], c:2},
+    {q:"WHAT IS THE DISTANCE LIGHT TRAVELS YEAR?", a:["PARSEC","LIGHT YEAR","MILE","KILOMETER"], c:1},
+    {q:"WHICH PLANET HAS THE MOST MOONS?", a:["JUPITER","NEPTUNE","SATURN","MARS"], c:2},
+    {q:"WHAT IS THE SUN MAINLY MADE OF?", a:["ROCK","LIQUID","GAS","IRON"], c:2},
+    {q:"WHAT DO WE CALL A SHOOTING STAR?", a:["COMET","ASTEROID","METEOR","PLANET"], c:2},
+    {q:"HOW MANY STARS ARE IN OUR SYSTEM?", a:["MILLIONS","ONE","THOUSANDS","ZERO"], c:1},
+    {q:"WHICH PLANET IS KNOWN AS RED PLANET?", a:["EARTH","VENUS","MARS","SATURN"], c:2},
+    {q:"WHAT IS THE SMALLEST PLANET IN SYSTEM?", a:["MARS","VENUS","MERCURY","NEPTUNE"], c:2},
+    {q:"WHICH PLANET IS THIRD FROM THE SUN?", a:["MARS","VENUS","EARTH","MERCURY"], c:2},
+    {q:"WHAT IS THE MOON MADE OF MOSTLY?", a:["CHEESE","ICE","ROCK","GAS"], c:2},
+    {q:"WHICH STAR IS BRIGHTEST IN NIGHT SKY?", a:["POLARIS","SUN","SIRIUS","VEGA"], c:2},
+    {q:"HOW MANY MOONS DOES EARTH HAVE?", a:["0","2","1","3"], c:2},
+    {q:"WHICH PLANET ROTATES ON ITS SIDE?", a:["SATURN","NEPTUNE","URANUS","JUPITER"], c:2},
+    {q:"WHAT IS THE SUN'S OUTER ATMOSPHERE CALLED?", a:["CORE","ZONE","CORONA","LAYER"], c:2},
+    {q:"WHICH PLANET HAS THE GREAT RED SPOT?", a:["MARS","SATURN","JUPITER","NEPTUNE"], c:2},
+    {q:"WHAT DO WE CALL A SPACE ROCK?", a:["PLANET","STAR","ASTEROID","GALAXY"], c:2},
+    {q:"WHICH MISSION LANDED FIRST MEN ON MOON?", a:["VOYAGER","APOLLO 11","SPUTNIK","ORION"], c:1},
+    {q:"WHAT IS THE CENTER OF AN ATOM?", a:["ELECTRON","SPACE","NUCLEUS","LIGHT"], c:2},
+    {q:"WHICH COUNTRY LAUNCHED THE FIRST SATELLITE?", a:["USA","CHINA","USSR","JAPAN"], c:2},
+    {q:"WHAT IS THE COLDER PLANET THAN MARS?", a:["VENUS","MERCURY","NEPTUNE","EARTH"], c:2},
+    {q:"WHICH INSTRUMENT IS USED TO SEE STARS?", a:["MICROSCOPE","CAMERA","TELESCOPE","BINOCULARS"], c:2},
+    {q:"WHAT IS THE MAIN GAS IN SUN?", a:["OXYGEN","NITROGEN","HYDROGEN","IRON"], c:2},
+    {q:"WHICH PLANET IS THE SECOND LARGEST?", a:["JUPITER","URANUS","SATURN","NEPTUNE"], c:2},
+    {q:"HOW OLD IS THE UNIVERSE APPROX?", a:["10B","4.5B","13.8B","20B"], c:2},
+    {q:"WHAT IS A LARGE GROUP OF STARS?", a:["PLANET","COMET","GALAXY","ASTEROID"], c:2},
+    {q:"WHICH PLANET HAS THE SHORTEST YEAR?", a:["EARTH","VENUS","MERCURY","MARS"], c:2},
+    {q:"WHAT IS THE DARKEST PART OF SHADOW?", a:["PENUMBRA","UMBRA","CORE","ZONE"], c:1},
+    {q:"WHICH PLANET WAS DOWNGRADED TO DWARF?", a:["MARS","VENUS","PLUTO","MERCURY"], c:2},
+    {q:"WHAT DO COMETS MOSTLY CONSIST OF?", a:["ROCK","GAS","ICE/DUST","METAL"], c:2},
+    {q:"WHICH PLANET IS SIMILAR TO EARTH SIZE?", a:["MARS","MERCURY","VENUS","JUPITER"], c:2},
+    {q:"WHAT IS THE SPEED OF LIGHT APPROX?", a:["100K","500K","300K KM/S","1M"], c:2},
+    {q:"WHICH IS THE LARGEST MOON OF SATURN?", a:["MOON","IO","TITAN","EUROPA"], c:2},
+    {q:"HOW MANY PHASES DOES THE MOON HAVE?", a:["4","12","8","6"], c:2},
+    {q:"WHICH PLANET HAS VERY STRONG WINDS?", a:["EARTH","MARS","NEPTUNE","VENUS"], c:2},
+    {q:"WHAT DO WE CALL A STAR EXPLOSION?", a:["COMET","METEOR","SUPERNOVA","PLANET"], c:2},
+    {q:"WHICH GALAXY IS CLOSEST TO OURS?", a:["ORION","SOMBRERO","ANDROMEDA","MILKY"], c:2}
+]
+
+};
+
+const svgCorrect = `<svg viewBox="0 0 24 24" fill="none" stroke="#00b09b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+const svgWrong = `<svg viewBox="0 0 24 24" fill="none" stroke="#ff4b2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+
+function customAlert(txt) { document.getElementById("alertText").innerText = txt; document.getElementById("customAlert").style.display = "flex"; }
+function closeAlert() { document.getElementById("customAlert").style.display = "none"; }
+function showScreen(id) { document.querySelectorAll('.card').forEach(c => c.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); }
+function openHelp() { document.getElementById('helpModal').style.display = 'flex'; }
+function closeHelp() { document.getElementById('helpModal').style.display = 'none'; }
+function openAdminLogin() { showScreen('adminLoginScreen'); }
+
+function checkAdminPin() {
+  if(document.getElementById("adminPinInput").value === ADMIN_PIN) {
+    showScreen('adminPanel');
+    loadAdminData();
+  } else { customAlert("ACCESS DENIED!"); }
+}
+
+function saveAdminSettings() {
+  const gPin = document.getElementById("newGamePin").value;
+  const aPin = document.getElementById("newAdminPin").value;
+  if(gPin) { GAME_PIN = gPin; localStorage.setItem("gamePin", gPin); }
+  if(aPin) { ADMIN_PIN = aPin; localStorage.setItem("adminPin", aPin); }
+  customAlert("Settings Updated Successfully!");
+}
+
+function loadAdminData() {
+  const board = JSON.parse(localStorage.getItem("solveItBoard") || "[]");
+  document.getElementById("totalPlayersStat").innerText = board.length;
+  document.getElementById("avgScoreStat").innerText = board.length ? (board.reduce((a,b)=>a+b.scr,0)/board.length).toFixed(1) : 0;
+  
+  const container = document.getElementById("logsContainer");
+  container.innerHTML = "";
+  board.reverse().forEach((item, index) => {
+    container.innerHTML += `
+      <div class="stat-card">
+        <button class="del-btn" onclick="deleteEntry(${board.length - 1 - index})">DEL</button>
+        <strong>${item.name}</strong> [${item.ip}]<br>
+        <small>${item.date} | Score: ${item.scr} | Time: ${item.time}s</small>
+      </div>`;
+  });
+}
+
+function deleteEntry(idx) {
+  let board = JSON.parse(localStorage.getItem("solveItBoard") || "[]");
+  board.splice(idx, 1);
+  localStorage.setItem("solveItBoard", JSON.stringify(board));
+  loadAdminData();
+}
+
+function wipeAllData() {
+  if(customAlert("Are you sure? All logs will be deleted!")) {
+    localStorage.removeItem("solveItBoard");
+    loadAdminData();
+  }
+}
+
+function goCategories() {
+  const nameInput = document.getElementById("userName");
+  if(nameInput.value.trim() === "") { document.getElementById("nameError").style.display = "block"; return; }
+  player = nameInput.value.trim().toUpperCase();
+  showScreen('categoryScreen');
+}
+
+function selectCat(cat) {
+  currentQs = (questions[cat] || questions['math']).sort(() => Math.random() - 0.5).slice(0, 10);
+  showScreen('pinScreen');
+}
+
+function join() {
+  if(document.getElementById("pinInput").value === GAME_PIN) {
+    showScreen('game');
+    startTime = Date.now();
+    i = 0; score = 0; streak = 0;
+    load();
+  } else { document.getElementById("msg").innerText = "WRONG PIN!"; }
+}
+
+function load() {
+  const cur = currentQs[i];
+  document.getElementById("questionText").innerText = cur.q.toUpperCase();
+  const btns = document.querySelectorAll(".answers button");
+  btns.forEach((b, idx) => {
+    b.innerText = cur.a[idx] ? cur.a[idx].toUpperCase() : "-";
+    b.style.display = cur.a[idx] ? "block" : "none";
+  });
+  startTimer();
+}
+
+function startTimer() {
+  let timeLeft = 20;
+  document.getElementById("timerText").innerText = timeLeft;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timerText").innerText = timeLeft;
+    if(timeLeft <= 0) { clearInterval(timerInterval); check(-1); }
+  }, 1000);
+}
+
+function check(n) {
+  clearInterval(timerInterval);
+  const correct = (n === currentQs[i].c);
+  const modalDiv = document.getElementById("modal");
+  const txt = document.getElementById("modalText");
+
+  if(correct) { 
+    score++; streak++; sfxCorrect.play();
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+    document.getElementById("symbol").innerHTML = svgCorrect;
+    txt.innerText = "EXCELLENT!";
+    txt.style.color = "#00b09b";
+  } else { 
+    streak = 0; sfxWrong.play();
+    document.getElementById("symbol").innerHTML = svgWrong;
+    txt.innerText = "WRONG!";
+    txt.style.color = "#ff4b2b";
+  }
+  
+  document.getElementById("streakCount").innerText = streak;
+  modalDiv.style.display = "flex";
+  
+  setTimeout(() => { 
+    modalDiv.style.display = "none"; 
+    i++; 
+    if(i >= currentQs.length) finish(); else load(); 
+  }, 1000);
+}
+
+function finish() {
+  sfxFinish.play();
+  totalTime = Math.floor((Date.now() - startTime) / 1000);
+  showScreen('end');
+  document.getElementById("result").innerText = `${player}: ${score}/${currentQs.length}`;
+  
+  let board = JSON.parse(localStorage.getItem("solveItBoard") || "[]");
+  const now = new Date();
+  board.push({ 
+    name: player, 
+    scr: score, 
+    time: totalTime, 
+    ip: userIP, 
+    date: now.getHours() + ":" + now.getMinutes() + " " + now.toLocaleDateString() 
+  });
+  localStorage.setItem("solveItBoard", JSON.stringify(board));
+  
+  const body = document.getElementById("leaderBody");
+  body.innerHTML = `<tr class="top-row"><td>#1</td><td>${player}</td><td>${score}</td><td>${totalTime}s</td></tr>`;
+}
+</script>
+</body>
+</html>
